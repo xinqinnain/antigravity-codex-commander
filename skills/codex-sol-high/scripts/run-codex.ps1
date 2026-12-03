@@ -74,6 +74,7 @@ Set-Variable -Name DISPATCH_DISCIPLINE_BLOCK -Value @"
 [Codex 输出与审图纪律]
 1. 输出精简：禁止将大日志、大文件或宽泛 grep 原样打印到 stdout；读取日志/代码/JSON 时必须先过滤关键行、按精准行号区间读取，或用短脚本直接聚合出关键数值与结论摘要。
 2. 审图分工：2K/高清截图等视觉审查默认由主控 Antigravity 自己完成；请勿把几 MB 级高清原图读入本会话上下文，仅保存截图文件并汇报图片路径与客观数值指标（除非本轮明确要求你直接看图）。
+3. 网页/检索抓取防灌水：使用 search_service、网页抓取或 exec/wait 拉取外部网页/搜索结果时，严禁将整页原始文本或大段搜索快照直接打回上下文，wait 的 max_tokens 默认不超过 2500–3000；必须在脚本内先清洗提取结构化字段（名称/时间/状态/来源链接/命中句），单次工具返回控制在 3 KB 以内（大批量结果先落盘到本地临时文件再聚合输出）。
 "@ -Option ReadOnly
 
 $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
