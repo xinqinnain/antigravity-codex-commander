@@ -5,7 +5,9 @@ description: >-
   OpenAI Codex CLI while enforcing the user-configured model (default
   gpt-6.2-sol) and reasoning effort (default high), full access permissions,
   zero-token speech-only relay (relay ONLY what Codex says—never report live
-  play-by-play of what Codex is thinking or doing), Codex token discipline
+  play-by-play of what Codex is thinking or doing—and always polish/translate
+  Codex's raw output into clear, plain, human-friendly language before relaying
+  it to the user), Codex token discipline
   (auto-attached concise tool-output rules; Antigravity inspects 2K/high-res
   screenshots instead of loading multi-MB images into Codex history), frontend
   ownership rules (never delegate frontend pages to GPT/Codex unless explicitly
@@ -38,7 +40,11 @@ This skill delegates tasks to the user's locally installed OpenAI Codex CLI via 
 3. **Live Speech-Only Relay — Event-Driven, Zero-Token Waiting (Mandatory)**:
    - **NEVER** fire-and-forget a Codex task and stay silent until it finishes.
    - **NEVER** report a play-by-play of what Codex is *doing* in real time (do **NOT** narrate commands being run, files being read/edited, tool calls, or internal reasoning steps while Codex is working).
-   - **ONLY relay what Codex is *saying* (`[Codex说]`)** (plus real errors `[ERROR]` and final completion `[DONE]`/`[END]`), keeping updates concise and faithful so the user can follow Codex's words and adjust strategy without noise.
+   - **ONLY relay what Codex is *saying* (`[Codex说]`)** (plus real errors `[ERROR]` and final completion `[DONE]`/`[END]`), never narrating background commands or internal thinking.
+   - **Polish Into Plain Human-Readable Language Before Relaying (Mandatory)**: GPT/Codex responses are often overly defensive, stiff, jargon-heavy, or hard to read. **NEVER dump Codex's raw `[Codex说]` text verbatim** (unless the user explicitly asks for the raw quote). Before relaying any `[Codex说]` update or final summary back to the user, **always translate and polish it into clear, natural, easy-to-understand plain Chinese ("先润色成人话再回传")**:
+     - Strip defensive disclaimers, boilerplate hedging, and stiff/convoluted phrasing.
+     - Highlight the core conclusion, progress, impact, or any decision/blocker the user needs to know in clean, scannable language.
+     - **Preserve 100% factual accuracy**: never drop or distort exact numbers, metrics, file paths, key errors, or technical conclusions—only make the expression effortless for the user to read.
    - **NEVER** use `schedule` timers (15–20s polling) or repetitive `manage_task` / `read_file` polling loops to check Codex progress—that burns massive host-agent quota and bloats context on empty checks!
    - **ALWAYS** use [wait-codex-update.ps1](./scripts/wait-codex-update.ps1), which **hard-locks speech-only mode** (`mode=speech-only-locked`): it silently monitors `<live-log-path>` locally at 0 tokens and wakes you up **ONLY** when Codex actually says something (`[Codex说]`), errors (`[ERROR]`/`[STDERR]`), completes (`[DONE]`/`[END]`), or hits a 600s (10-minute) quiet heartbeat. Never try to bypass speech-only mode.
 
@@ -109,7 +115,7 @@ If `run-codex.ps1` backgrounds into `<codexTaskId>`:
    - Record `thread_id` as soon as `[SESSION] thread_id=...` appears.
    - **If `status=UPDATE`**:
      1. Immediately re-arm the next watcher (`run_command`, `WaitMsBeforeAsync=500`) with `-AfterLine <next_line>`.
-     2. In your reply right after arming the watcher, prefix with `**Codex 说**：` (never `**Codex 实时进展**：`) and **ONLY relay what Codex said (`[Codex说]`)** (or any `[ERROR]`) concisely and faithfully—do **NOT** narrate commands, tool calls, or file edits Codex is performing in the background. End your turn.
+     2. In your reply right after arming the watcher, prefix with `**Codex 说**：` (never `**Codex 实时进展**：`) and **ONLY relay what Codex said (`[Codex说]`)** (or any `[ERROR]`)—**first polish/translate Codex's raw wording into clear, plain, human-readable language ("先润色成人话再回传")** while preserving all key facts, numbers, and paths; do **NOT** paste raw stiff/defensive walls of text, and do **NOT** narrate commands, tool calls, or file edits Codex is performing in the background. End your turn.
    - **If `status=HEARTBEAT`** (Codex has not spoken for 10 minutes while working silently):
      1. **NEVER call `manage_task` on `HEARTBEAT`** — `wait-codex-update.ps1` has ALREADY verified the runner PID is alive (`runner=alive`; if the process had died it would have immediately returned `status=COMPLETED`).
      2. Directly re-arm the next watcher (`run_command`, `WaitMsBeforeAsync=500`) with `-AfterLine <next_line>` (`MaxWaitSeconds=600`).
@@ -150,7 +156,7 @@ When the user replies mid-run to adjust strategy:
 
 When `<codexTaskId>` finishes (or watcher reports `status=COMPLETED`):
 1. If any trailing lines were not yet shown by the watcher (e.g., `<codexTaskId>` completed before watcher reported), read only the unread tail from `<live-log-path>` (`StartLine = lastLine + 1`).
-2. Relay Codex's final message (`[Codex说]`), token summary (`[DONE]`), `thread_id`, and any modified files.
+2. Polish and translate Codex's final message (`[Codex说]`) into clear, plain, human-readable Chinese ("先润色成人话再回传", stripping defensive/jargon-heavy phrasing while keeping all exact results, metrics, and risks), then report it alongside the token summary (`[DONE]`), `thread_id`, and any modified files.
 3. Inspect `git diff` / modified files to verify that **this turn's task is genuinely complete**.
 4. Check the `[HEALTH]` / `[HANDOFF_REQUIRED]` line at the end of the output (or run [check-session-health.ps1](./scripts/check-session-health.ps1) with `-SessionId <thread_id>`):
    - If `[HANDOFF_REQUIRED]` (`compactions >= 4`): once this turn's task is verified complete, **automatically** run the **Window Shift Procedure (Hot Path)** before starting the next turn.
