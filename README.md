@@ -13,6 +13,7 @@ English summary: A lightweight, zero-dependency Antigravity skill + PowerShell w
 1. **零 Token 本地静默只传话 Watcher（`wait-codex-update.ps1`）**
    - 彻底告别定时轮询（如每 15–20 秒查一次进度）和刷屏式“实时播报”。
    - 本地脚本后台静默监听日志（**0 LLM Token 消耗**），**硬锁定 `speech-only-locked` 模式**：自动过滤 `[思考]`、`[执行命令]`、`[命令完成]`、`[修改文件]` 等过程噪声，只在 Codex 真正开口（`[Codex说]`）、报错（`[ERROR]`/`[STDERR]`）、结束（`[END]`）或连续静默 10 分钟心跳时才唤醒主控。
+   - **先润色成人话再回传**：回传 `[Codex说]`（含中途汇报与最终总结）前，主控会自动去掉 GPT 的防御性套话与生硬黑话，翻译润色成通俗易懂的中文再呈现给用户（同时 100% 保留关键数据、路径、报错与结论不失真）。
 2. **质量优先的三触发自动换窗体检（`check-session-health.ps1`）**
    - 零 Token 直接扫描本地 `~/.codex/sessions/**/*.jsonl` rollout 记录，统计压缩次数、当前上下文大小与空闲时长。
    - **硬前提**：绝不中途打断未完成的单轮任务，始终先完成并验收当前回合，再趁 Prompt Cache 还热时自动交接换窗：
